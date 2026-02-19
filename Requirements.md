@@ -20,6 +20,7 @@ The purpose of this software is to determine the best parameters to use for a di
 1. The software shall use a watchdog timer to bound per‑configuration evaluation time and shall advance to the next configuration if the watchdog expires.
 1. The software shall allow the user to revisit any previously tested configuration using the up/down buttons.
 1. The software shall follow good SOLID principles.
+1. The software shall follow good object oriented design principles.
 1. The software shall use PlatformIO.
 1. The software shall sweep all parameters listed in the Parameters section of this document.
 
