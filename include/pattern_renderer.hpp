@@ -20,6 +20,7 @@ private:
     void drawSquare(uint8_t *buffer, int stride, int x, int y, int size, uint16_t color);
     void drawCross(uint8_t *buffer, int stride, int cx, int cy, int size, uint16_t color);
     void drawLine(uint8_t *buffer, int stride, int x1, int y1, int x2, int y2, uint16_t color);
+    void drawCenterCrosshair(uint8_t *buffer, int width, int height, int stride);
     void drawCircleMask(uint8_t *buffer, int width, int height, int stride);
     uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b);
     void applyPixelAdjustments(uint8_t *buffer, int width, int height, int stride, const ParameterSet &params);

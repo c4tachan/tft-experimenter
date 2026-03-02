@@ -13,7 +13,13 @@ constexpr const char *kTag = "pca9554";
 Pca9554::Pca9554(i2c_master_dev_handle_t handle) : handle_(handle) {}
 
 esp_err_t Pca9554::init() {
-    esp_err_t ret = writeRegister(0x03, 0x08);
+    // Configure PCA9554:
+    // Bit 3 (TFT_IRQ): input
+    // Bit 5 (Button UP): input
+    // Bit 6 (Button DOWN): input
+    // All others: output
+    // Config: 0110 1000 = 0x68
+    esp_err_t ret = writeRegister(0x03, 0x68);
     if (ret != ESP_OK) {
         return ret;
     }
@@ -31,11 +37,16 @@ esp_err_t Pca9554::writeRegister(uint8_t reg, uint8_t value) {
 }
 
 esp_err_t Pca9554::readRegister(uint8_t reg, uint8_t *value) {
-    esp_err_t ret = i2c_master_transmit(handle_, &reg, 1, 100);
+    esp_err_t ret = i2c_master_transmit(handle_, &reg, 1, 10);  // 10ms timeout
     if (ret != ESP_OK) {
+        ESP_LOGW(kTag, "PCA read transmit failed: 0x%x", ret);
         return ret;
     }
-    return i2c_master_receive(handle_, value, 1, 100);
+    ret = i2c_master_receive(handle_, value, 1, 10);  // 10ms timeout
+    if (ret != ESP_OK) {
+        ESP_LOGW(kTag, "PCA read receive failed: 0x%x", ret);
+    }
+    return ret;
 }
 
 void Pca9554::set(uint8_t mask) {

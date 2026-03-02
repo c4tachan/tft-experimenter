@@ -35,6 +35,10 @@ constexpr int R4 = 46;
 constexpr int G1 = 47;
 constexpr int G0 = 48;
 
+// PCA9554 interrupt pin connected to ESP32 GPIO
+// Note: This is typically GPIO 4 on Qualia S3, verify with schematic if issues
+constexpr gpio_num_t kPcaIrqGpio = GPIO_NUM_4;
+
 // PCA9554 pins
 constexpr uint8_t kPcaAddress = 0x3F;
 constexpr uint8_t TFT_SCK = (1 << 0);

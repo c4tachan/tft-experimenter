@@ -37,6 +37,7 @@ void PatternRenderer::render(uint8_t *buffer, int width, int height, int stride,
     drawFiducials(buffer, width, height, stride);
     drawAlignmentGrid(buffer, width, height, stride);
     drawCircleMask(buffer, width, height, stride);
+    drawCenterCrosshair(buffer, width, height, stride);
     applyPixelAdjustments(buffer, width, height, stride, params);
 
     char line1[64];
@@ -51,11 +52,59 @@ void PatternRenderer::render(uint8_t *buffer, int width, int height, int stride,
     snprintf(line4, sizeof(line4), "FMT %s BO %s", ParameterSet::colorFormatName(params.color_format), ParameterSet::byteOrderName(params.byte_order));
     snprintf(line5, sizeof(line5), "PAT %s FB %d", ParameterSet::patternName(params.pattern), params.num_framebuffers);
 
-    gText.drawText(buffer, width, height, stride, 10, 10, line1, 0xFFFF);
-    gText.drawText(buffer, width, height, stride, 10, 20, line2, 0xFFFF);
-    gText.drawText(buffer, width, height, stride, 10, 30, line3, 0xFFFF);
-    gText.drawText(buffer, width, height, stride, 10, 40, line4, 0xFFFF);
-    gText.drawText(buffer, width, height, stride, 10, 50, line5, 0xFFFF);
+    const char *lines[] = {line1, line2, line3, line4, line5};
+    constexpr int kLineCount = 5;
+    constexpr int kCharAdvancePx = 6;
+    constexpr int kLineAdvancePx = 10;
+    constexpr int kTextHeightPx = 7;
+    constexpr int kPadX = 12;
+    constexpr int kPadY = 10;
+
+    int max_line_chars = 0;
+    for (const char *text : lines) {
+        int len = 0;
+        while (text[len] != '\0') {
+            ++len;
+        }
+        if (len > max_line_chars) {
+            max_line_chars = len;
+        }
+    }
+
+    int text_block_w = max_line_chars * kCharAdvancePx;
+    int text_block_h = (kLineCount - 1) * kLineAdvancePx + kTextHeightPx;
+
+    int box_x0 = (width - text_block_w) / 2 - kPadX;
+    int box_y0 = (height - text_block_h) / 2 - kPadY;
+    int box_x1 = box_x0 + text_block_w + (kPadX * 2);
+    int box_y1 = box_y0 + text_block_h + (kPadY * 2);
+
+    if (box_x0 < 0) box_x0 = 0;
+    if (box_y0 < 0) box_y0 = 0;
+    if (box_x1 > width) box_x1 = width;
+    if (box_y1 > height) box_y1 = height;
+
+    for (int y = box_y0; y < box_y1; ++y) {
+        uint16_t *row = reinterpret_cast<uint16_t *>(buffer + y * stride);
+        for (int x = box_x0; x < box_x1; ++x) {
+            row[x] = 0x0000;
+        }
+    }
+
+    for (int x = box_x0; x < box_x1; ++x) {
+        reinterpret_cast<uint16_t *>(buffer + box_y0 * stride)[x] = 0xFFFF;
+        reinterpret_cast<uint16_t *>(buffer + (box_y1 - 1) * stride)[x] = 0xFFFF;
+    }
+    for (int y = box_y0; y < box_y1; ++y) {
+        reinterpret_cast<uint16_t *>(buffer + y * stride)[box_x0] = 0xFFFF;
+        reinterpret_cast<uint16_t *>(buffer + y * stride)[box_x1 - 1] = 0xFFFF;
+    }
+
+    int text_x = (width - text_block_w) / 2;
+    int text_y = (height - text_block_h) / 2;
+    for (int i = 0; i < kLineCount; ++i) {
+        gText.drawText(buffer, width, height, stride, text_x, text_y + i * kLineAdvancePx, lines[i], 0xFFFF);
+    }
 }
 
 void PatternRenderer::renderSolid(uint8_t *buffer, int width, int height, int stride, size_t index) {
@@ -190,6 +239,51 @@ void PatternRenderer::drawCross(uint8_t *buffer, int stride, int cx, int cy, int
     uint16_t *row = reinterpret_cast<uint16_t *>(buffer + cy * stride);
     for (int i = -size; i <= size; ++i) {
         row[cx + i] = color;
+    }
+}
+
+void PatternRenderer::drawCenterCrosshair(uint8_t *buffer, int width, int height, int stride) {
+    const int cx = width / 2;
+    const int cy = height / 2;
+
+    const int arm = (width < height ? width : height) / 3;
+    const int thickness = 9;
+    const uint16_t crosshairColor = 0xFFE0;
+
+    int half_thickness = thickness / 2;
+
+    int y_start = cy - half_thickness;
+    int y_end = cy + half_thickness;
+    int x_start = cx - arm;
+    int x_end = cx + arm;
+
+    if (y_start < 0) y_start = 0;
+    if (y_end >= height) y_end = height - 1;
+    if (x_start < 0) x_start = 0;
+    if (x_end >= width) x_end = width - 1;
+
+    for (int y = y_start; y <= y_end; ++y) {
+        uint16_t *row = reinterpret_cast<uint16_t *>(buffer + y * stride);
+        for (int x = x_start; x <= x_end; ++x) {
+            row[x] = crosshairColor;
+        }
+    }
+
+    int x_v_start = cx - half_thickness;
+    int x_v_end = cx + half_thickness;
+    int y_v_start = cy - arm;
+    int y_v_end = cy + arm;
+
+    if (x_v_start < 0) x_v_start = 0;
+    if (x_v_end >= width) x_v_end = width - 1;
+    if (y_v_start < 0) y_v_start = 0;
+    if (y_v_end >= height) y_v_end = height - 1;
+
+    for (int y = y_v_start; y <= y_v_end; ++y) {
+        uint16_t *row = reinterpret_cast<uint16_t *>(buffer + y * stride);
+        for (int x = x_v_start; x <= x_v_end; ++x) {
+            row[x] = crosshairColor;
+        }
     }
 }
 

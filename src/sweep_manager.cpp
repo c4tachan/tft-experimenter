@@ -59,13 +59,6 @@ std::vector<ParameterSet> SweepManager::buildPlan() {
                 {AlignmentMode::Align4, AlignmentMode::Align8, AlignmentMode::Align16, AlignmentMode::Align32, AlignmentMode::Misaligned});
         sweepValues(out, baseline, [](ParameterSet &s, int v){ s.bounce_buffer_lines = v; }, {1,2,4,8,16});
 
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.hsync_pulse_width = v; }, {1,2,4,6});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.hsync_back_porch = v; }, {20,44,60});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.hsync_front_porch = v; }, {20,46,60});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.vsync_pulse_width = v; }, {4,16,32});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.vsync_back_porch = v; }, {8,16,32});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.timing.vsync_front_porch = v; }, {10,50,80});
-
         for (int v : pixelClockSequence(6000000, 20000000)) {
           ParameterSet s = baseline;
           s.pclk_hz = v;
@@ -81,10 +74,6 @@ std::vector<ParameterSet> SweepManager::buildPlan() {
         sweepValues(out, baseline, [](ParameterSet &s, uint8_t v){ s.backlight_value = v; }, {0x20,0x80,0xFF});
         sweepValues(out, baseline, [](ParameterSet &s, ColorFormat v){ s.nv3052c_rgb_mode = v; },
                 {ColorFormat::Rgb565, ColorFormat::Rgb666Packed});
-        sweepValues(out, baseline, [](ParameterSet &s, ScanDirection v){ s.madctl = v; },
-                {ScanDirection::Deg0, ScanDirection::Deg90, ScanDirection::Deg180, ScanDirection::Deg270});
-        sweepValues(out, baseline, [](ParameterSet &s, InversionMode v){ s.inversion = v; },
-                {InversionMode::Off, InversionMode::Column, InversionMode::Row});
         sweepValues(out, baseline, [](ParameterSet &s, RgbOrder v){ s.rgb_order = v; }, {RgbOrder::RGB, RgbOrder::BGR});
 
         sweepValues(out, baseline, [](ParameterSet &s, int v){ s.dma_burst_bytes = v; }, {16,32,64});
@@ -97,24 +86,8 @@ std::vector<ParameterSet> SweepManager::buildPlan() {
         sweepValues(out, baseline, [](ParameterSet &s, ScanDirection v){ s.scan_direction = v; },
                 {ScanDirection::Deg0, ScanDirection::Deg90, ScanDirection::Deg180, ScanDirection::Deg270});
 
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.reset_pulse_ms = v; }, {5,10,20,50,100});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.delay_after_reset_ms = v; }, {5,10,20,50,100});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.delay_after_init_ms = v; }, {5,10,20,50,100});
-        sweepValues(out, baseline, [](ParameterSet &s, int v){ s.delay_before_stream_ms = v; }, {5,10,20,50,100});
         sweepValues(out, baseline, [](ParameterSet &s, bool v){ s.enable_de_mode = v; }, {true, false});
         sweepValues(out, baseline, [](ParameterSet &s, bool v){ s.enable_hv_mode = v; }, {true, false});
-
-    for (int hsync : {2,4}) {
-        for (int hbp : {30,44}) {
-            for (int hfp : {30,46}) {
-                ParameterSet s = baseline;
-                s.timing.hsync_pulse_width = hsync;
-                s.timing.hsync_back_porch = hbp;
-                s.timing.hsync_front_porch = hfp;
-                out.push_back(s);
-            }
-        }
-    }
 
     return out;
 }
@@ -126,7 +99,7 @@ ParameterSet SweepManager::defaultBaseline() {
     p.byte_order = ByteOrder::Normal;
     p.start_alignment = AlignmentMode::Align8;
     p.bounce_buffer_lines = 4;
-    p.timing = {2, 44, 46, 16, 16, 50};
+    p.timing = {2, 42, 44, 2, 14, 16};
     p.pclk_hz = 12 * 1000 * 1000;
     p.hsync_idle_low = true;
     p.vsync_idle_low = true;

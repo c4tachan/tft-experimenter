@@ -22,39 +22,49 @@ The purpose of this software is to determine the best parameters to use for a di
 1. The software shall follow good SOLID principles.
 1. The software shall follow good object oriented design principles.
 1. The software shall use PlatformIO.
-1. The software shall sweep all parameters listed in the Parameters section of this document.
+1. The software shall sweep all parameters listed in the Phase 1 (active sweep) and Phase 2 (extended sweep) sections of this document, while treating values listed in Fixed Datasheet Constants as non-swept constraints.
 
 # Parameters
-1. Framebuffer stride / pitch (exact, +4, +8, +16, aligned to 4/8/16/32 bytes)
-1. Color format (RGB565, RGB666 packed, RGB888)
-1. Byte order (swap high/low byte, RGB/BGR swap)
-1. Framebuffer start alignment (4/8/16/32‑byte aligned, intentionally misaligned)
-1. Bounce buffer size (1, 2, 4, 8, 16 lines)
-1. Horizontal timing: hsync pulse width
-1. Horizontal timing: hsync back porch
-1. Horizontal timing: hsync front porch
-1. Vertical timing: vsync pulse width
-1. Vertical timing: vsync back porch
-1. Vertical timing: vsync front porch
-1. Pixel clock frequency (full sweep: ~6–20 MHz)
+## Phase 1 (active sweep: first-light and lock)
+1. Pixel clock frequency (current firmware binary-sequence sweep from ~6–20 MHz)
 1. Polarity flags: hsync polarity
 1. Polarity flags: vsync polarity
 1. Polarity flags: de polarity
 1. Polarity flags: pclk polarity (rising/falling)
-1. NV3052C gamma curve selection
-1. NV3052C brightness/backlight register values
-1. NV3052C RGB interface mode (RGB565 vs RGB666)
-1. NV3052C scan direction / MADCTL orientation bits
-1. NV3052C inversion mode (column/row inversion)
+1. NV3052C RGB interface mode (RGB565 vs RGB666 packed)
 1. NV3052C RGB order (RGB/BGR)
-1. DMA burst size (8/16/32/64/128 bytes)
+1. DE mode vs HV mode (DE-only vs SYNC+DE operation)
+1. Color format (RGB565, RGB666 packed, RGB888)
+1. Byte order (swap high/low byte, RGB/BGR swap)
+1. Framebuffer stride / pitch (exact, +4, +8, +16)
+1. Framebuffer start alignment (4/8/16/32-byte aligned, intentionally misaligned)
+1. Bounce buffer size (1, 2, 4, 8, 16 lines)
+1. DMA burst size (16, 32, 64)
 1. DMA max transfer size (4 KB / 8 KB / 16 KB / 32 KB)
 1. Number of framebuffers (0, 1, 2)
 1. Framebuffer location (internal RAM vs PSRAM)
 1. Test pattern type (solid colors, gradients, checkerboard, bars, walking bit, diagonal)
+1. Scan direction (0°/90°/180°/270°)
+
+## Fixed Datasheet Constants (do not sweep)
+1. Horizontal timing baseline: hsync pulse width = 2 PCLK, hsync back porch = 42 PCLK, hsync front porch = 44 PCLK
+1. Vertical timing baseline: vsync pulse width = 2 lines, vsync back porch = 14 lines, vsync front porch = 16 lines
+1. Reset low pulse width minimum: tRESW >= 10 us
+1. Delay after releasing reset before commands: >= 5 ms
+1. Sleep Out sequencing constraint: 120 ms guard time where required by mode transition
+1. NV3052C default inversion state after reset: Inversion Off
+1. NV3052C default MADCTL reset state: 0x00 (bgr=0, ss=0, gs=0)
+
+## Phase 2 (extended sweep: quality/performance tuning)
+1. Framebuffer stride / pitch (exact, +4, +8, +16, aligned to 4/8/16/32 bytes)
+1. Framebuffer start alignment (4/8/16/32‑byte aligned, intentionally misaligned)
+1. Bounce buffer size (1, 2, 4, 8, 16 lines)
+1. NV3052C gamma curve selection
+1. NV3052C brightness/backlight register values
+1. NV3052C inversion mode (column/row inversion)
+1. DMA burst size (8/16/32/64/128 bytes)
+1. DMA max transfer size (4 KB / 8 KB / 16 KB / 32 KB)
+1. Framebuffer location (internal RAM vs PSRAM)
 1. Scan direction (row/column flip, X/Y mirror, 0°/90°/180°/270°)
-1. Reset pulse width (5/10/20/50/100 ms)
-1. Delay after reset (5/10/20/50/100 ms)
-1. Delay after init sequence (5/10/20/50/100 ms)
-1. Delay before enabling RGB stream (5/10/20/50/100 ms)
-1. DE mode vs HV mode (enable/disable DE, enable/disable hsync/vsync)
+1. Delay after init sequence (only values consistent with reset/sleep constraints)
+1. Delay before enabling RGB stream (only values consistent with reset/sleep constraints)
